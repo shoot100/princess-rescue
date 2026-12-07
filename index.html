@@ -144,6 +144,7 @@ details b{color:var(--ink)}
 <div class="sheetbox" role="dialog" aria-label="메뉴">
   <h2>공주 구출 작전 <button class="ib" id="sheetClose" aria-label="닫기">✕</button></h2>
   <p class="goalbox"><b class="gt">이번 단계 목표</b><span id="goal"></span></p>
+  <button class="gh" id="fsBtn">⛶ 전체 화면으로</button>
   <button class="gh" id="pick">단계 고르기</button>
   <button class="gh" id="demoBtn">시연 보기 (컴퓨터가 풀어요)</button>
   <button class="gh" id="snd">🔊 효과음 켜짐</button>
@@ -356,15 +357,21 @@ const TIERS=[[1,'1~10단계 · 색 맞추기'],[11,'11~20단계 · 무거운 강
 function showSelect(){
   let h='<h2>단계 고르기</h2><p>시험용이라 모든 단계가 열려 있어요. 고르면 하트 3개, 점수 0부터 새로 시작해요.</p>';
   for(const[st,label]of TIERS){h+='<div class="tl">'+label+'</div><div class="sg">';for(let i=st;i<st+10;i++)h+='<button class="sbtn" data-s="'+i+'">'+i+'</button>';h+='</div>'}
-  card(h);$('card').querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>{unlock();newRun(+b.dataset.s)});
+  card(h);$('card').querySelectorAll('.sbtn').forEach(b=>b.onclick=()=>{unlock();goFull();newRun(+b.dataset.s)});
 }
+/* 전체 화면: 주소창·아래 메뉴를 숨기고 화면 전체를 씀 (게임 시작 버튼을 누를 때 자동으로) */
+const FS_OK=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function goFull(){if(!FS_OK||isFull())return;const d=document.documentElement;try{const p=(d.requestFullscreen||d.webkitRequestFullscreen).call(d,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function exitFull(){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
+function fsLabel(){const b=$('fsBtn');if(!b)return;if(!FS_OK){b.hidden=true;return}b.textContent=isFull()?'⛶ 전체 화면 끝내기':'⛶ 전체 화면으로'}
 function showMenu(){
   const cont=R.stage>1||R.score>0;
   card('<h2>공주 구출 작전</h2><p>같은 색을 이어 공주를 구하세요. 화살을 적게 쓸수록 점수가 높아요. 용암은 조심!</p>'
     +(cont?'<button class="big" id="goM">'+R.stage+'단계 이어하기</button><p class="calc">'+heartsHtml()+' · 점수 <b>'+R.score.toLocaleString()+'</b></p>':'')
     +'<button class="big'+(cont?' ghost':'')+'" id="go1">1단계부터 새로</button><button class="big ghost" id="goSel">단계 고르기 (시험용)</button>'
     +(R.best?'<p class="calc">최고 기록 <b>'+R.best.toLocaleString()+'</b>점</p>':''));
-  $('go1').onclick=()=>{unlock();newRun(1)};if(cont)$('goM').onclick=()=>{unlock();if(R.hearts<=0){state='menu';newStage(R.stage);outOfHearts('')}else newStage(R.stage)};$('goSel').onclick=showSelect;
+  $('go1').onclick=()=>{unlock();goFull();newRun(1)};if(cont)$('goM').onclick=()=>{unlock();goFull();if(R.hearts<=0){state='menu';newStage(R.stage);outOfHearts('')}else newStage(R.stage)};$('goSel').onclick=showSelect;
 }
 
 function hud(){
@@ -663,7 +670,9 @@ const musLabel=()=>{$('mus').textContent=music?'🎵 배경 음악 켜짐':'🔕
 $('mus').addEventListener('click',()=>{music=!music;try{localStorage.setItem('princess-music',music?'1':'0')}catch(e){}musLabel();if(music)unlock();else stopBgm()});
 document.addEventListener('pointerdown',e=>{unlock();if(e.target.closest('.big,.gh,.sbtn,.ib'))sfx('ui')},{passive:true});
 const openSheet=o=>{$('sheet').hidden=!o};
-$('menuBtn').addEventListener('click',()=>openSheet(true));
+$('menuBtn').addEventListener('click',()=>{fsLabel();openSheet(true)});
+$('fsBtn').addEventListener('click',()=>{if(isFull())exitFull();else goFull();openSheet(false)});
+document.addEventListener('fullscreenchange',()=>{fsLabel();setTimeout(resize,120)});document.addEventListener('webkitfullscreenchange',()=>{fsLabel();setTimeout(resize,120)});
 $('sheetClose').addEventListener('click',()=>openSheet(false));
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')openSheet(false)});
 window.addEventListener('resize',()=>{resize()});
