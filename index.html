@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>공주 구출 작전</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -20,7 +22,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="t-beige">
 <style>
 .app{height:100vh;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:6px 6px calc(4px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:5px;height:42px;flex:none}
@@ -211,7 +213,7 @@ body.t-beige .sb .tile{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 r
     <li><b>하트가 다 떨어지면</b>: 광고를 보고 하트 1개를 받아 이어 하거나, 그 장의 첫 단계부터 다시 해요. 10단계마다 장을 통과하면 하트가 다시 3개로 가득 차요.</li>
   </ul>
 </details>
-  <p class="note">시험판이에요. 숫자(화살 수, 폭탄 수, 바위 수)는 해 보시고 말씀해 주시면 바로 바꿀게요.</p>
+  <p class="note"><b>버전 12-08 10:30</b> · 시험판이에요. 숫자(화살 수, 폭탄 수, 바위 수)는 해 보시고 말씀해 주시면 바로 바꿀게요.</p>
 </div>
 </div>
 
@@ -482,7 +484,7 @@ function showMenu(){
   card('<h2>공주 구출 작전</h2><p>같은 색을 이어 공주를 구하세요. 화살을 적게 쓸수록 점수가 높아요. 용암은 조심!</p>'
     +(cont?'<button class="big" id="goM">'+R.stage+'단계 이어하기</button><p class="calc">'+heartsHtml()+' · 점수 <b>'+R.score.toLocaleString()+'</b></p>':'')
     +'<button class="big'+(cont?' ghost':'')+'" id="go1">1단계부터 새로</button><button class="big ghost" id="goSel">단계 고르기 (시험용)</button>'
-    +(R.best?'<p class="calc">최고 기록 <b>'+R.best.toLocaleString()+'</b>점</p>':''));
+    +(R.best?'<p class="calc">최고 기록 <b>'+R.best.toLocaleString()+'</b>점</p>':'')+'<p class="calc" style="font-size:11px;opacity:.7">버전 12-08 10:30</p>');
   $('go1').onclick=()=>{unlock();goFull();newRun(1)};if(cont)$('goM').onclick=()=>{unlock();goFull();if(R.hearts<=0){state='menu';newStage(R.stage);outOfHearts('')}else newStage(R.stage)};$('goSel').onclick=showSelect;
 }
 
@@ -859,9 +861,10 @@ const openSheet=o=>{$('sheet').hidden=!o};
 const THEMES=[['','기본(검정)'],['t-cobalt','코발트 블루'],['t-beige','베이지']];let BOARDC='#120c28',PVC='#0b0720',themeI=0;
 function setTheme(i){themeI=i;document.body.classList.remove('t-cobalt','t-beige');if(THEMES[i][0])document.body.classList.add(THEMES[i][0]);
   const cs=getComputedStyle(document.body);BOARDC=cs.getPropertyValue('--board').trim()||'#120c28';PVC=cs.getPropertyValue('--pv').trim()||'#0b0720';
-  $('themeBtn').textContent='🎨 바탕색: '+THEMES[i][1]+' (누르면 바뀜)';try{localStorage.setItem('princess-theme2',i)}catch(e){}}
-/* 예전 저장값(princess-theme)은 무시하고, 새 이름으로 다시 기억 — 처음엔 모두 베이지 */
-try{localStorage.removeItem('princess-theme');const v=localStorage.getItem('princess-theme2');setTheme(v==null?2:(+v||0)%3)}catch(e){setTheme(2)}
+  $('themeBtn').textContent='🎨 바탕색: '+THEMES[i][1]+' (누르면 바뀜)';}
+/* 바탕색은 저장된 값과 상관없이 늘 베이지로 시작(🎨 버튼은 이번에 열어 둔 동안만 바꿈) */
+try{localStorage.removeItem('princess-theme');localStorage.removeItem('princess-theme2')}catch(e){}
+setTheme(2);
 $('themeBtn').addEventListener('click',()=>setTheme((themeI+1)%3));
 $('menuBtn').addEventListener('click',()=>{fsLabel();openSheet(true)});
 $('fsBtn').addEventListener('click',()=>{if(isFull())exitFull();else goFull();openSheet(false)});
