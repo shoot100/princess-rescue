@@ -124,6 +124,19 @@ details b{color:var(--ink)}
 .goalbox{margin:0;background:#1d1540;border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--soft);font-size:14px}
 .gt{display:block;font:400 16px/1.3 Jua,sans-serif;color:var(--gold);margin-bottom:2px}
 .note{font-size:12px;color:var(--soft);margin:12px 0 0}
+/* 바탕색 고르기: 바깥만 밝게, 벽돌판은 어두운 액자로 남김 */
+body{--board:#120c28;--pv:#0b0720}
+body.t-cobalt{background:linear-gradient(180deg,#d6ebff 0%,#6aa3ee 40%,#2a5fc4 75%,#1d4aa8 100%);--board:#16163a;--pv:#0e0d2a}
+body.t-beige{background:linear-gradient(180deg,#fdf6ea 0%,#f3e3c8 60%,#e8d1ad 100%);--board:#1f1a3a;--pv:#15112b}
+body.t-cobalt .top .chip,body.t-cobalt .ib,body.t-cobalt .volley{background:rgba(255,255,255,.93);border-color:#a9c8f2;color:#1b2a5a;box-shadow:0 2px 6px rgba(20,40,100,.18)}
+body.t-beige .top .chip,body.t-beige .ib,body.t-beige .volley{background:#fffaf2;border-color:#dcc29b;color:#4a3520;box-shadow:0 2px 6px rgba(90,60,20,.15)}
+body.t-cobalt .top .chip b,body.t-cobalt .volley b{color:#d07a00}
+body.t-beige .top .chip b,body.t-beige .volley b{color:#c06a00}
+body.t-cobalt .scorechip b,body.t-beige .scorechip b{color:#0f9d58}
+body.t-cobalt .dirchip b,body.t-beige .dirchip b{color:#e8245a}
+body.t-cobalt .hh i,body.t-beige .hh i{color:#cfc6dc}
+body.t-cobalt canvas,body.t-beige canvas{box-shadow:0 6px 18px rgba(0,0,0,.28)}
+body.t-beige .sb .tile{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 rgba(255,255,255,.3),0 2px 6px rgba(90,60,20,.35)}
 </style>
 <div class="app">
 <header class="top">
@@ -158,6 +171,7 @@ details b{color:var(--ink)}
 <div class="sheetbox" role="dialog" aria-label="메뉴">
   <h2>공주 구출 작전 <button class="ib" id="sheetClose" aria-label="닫기">✕</button></h2>
   <p class="goalbox"><b class="gt">이번 단계 목표</b><span id="goal"></span></p>
+  <button class="gh" id="themeBtn">🎨 바탕색: 기본(검정)</button>
   <button class="gh" id="fsBtn">⛶ 전체 화면으로</button>
   <button class="gh" id="pick">단계 고르기</button>
   <button class="gh" id="demoBtn">시연 보기 (컴퓨터가 풀어요)</button>
@@ -196,7 +210,7 @@ const COLORS=[
  {n:'보라',c:'#a75de3',d:'#6e30a6'},{n:'빨강',c:'#ef3b3b',d:'#b11d1d'},{n:'연두',c:'#b8e21d',d:'#7f9f0a'},{n:'분홍',c:'#ff70b3',d:'#cc3f7d'}];
 const D=[[1,0],[-1,0],[0,1],[0,-1]],DIRV={U:[-1,0],R:[0,1],D:[1,0],L:[0,-1]},ROT={U:'R',R:'D',D:'L',L:'U'},DIRS=['U','R','D','L'];
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
-const MAXS=70,PV=3,GAPR=.4;
+const MAXS=70,PV=3,GAPR=.12;
 /* 판 번호(시드): 같은 번호면 처음 배치와 내려올 벽돌 순서가 똑같다 → '같은 판 다시 도전' */
 let rng=Math.random,curSeed=0;
 function mulberry(a){return()=>{let t=a=(a+0x6D2B79F5)>>>0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
@@ -533,14 +547,10 @@ function drawB(x,y,b){
 /* 다음 벽돌 미리보기: 어둡게, 판과는 금색 띠로 구분 — 화살이 닿지 않는 곳 */
 function preview(){
   if(!grid.q)return;const gp=GAPR*cell;
-  ctx.fillStyle='#0b0720';ctx.fillRect(0,-TOP,W,TOP);
+  ctx.fillStyle=PVC;ctx.fillRect(0,-TOP,W,TOP);
   for(let c=0;c<S.cols;c++)for(let j=0;j<PV;j++){const b=grid.q[c][j];if(b)drawB(c*CW,-gp-(j+1)*cell,b)}
-  for(let j=0;j<PV;j++){ctx.fillStyle='rgba(11,7,32,'+(.38+j*.14)+')';ctx.fillRect(0,-gp-(j+1)*cell,W,cell)}
-  const gy=-gp/2;ctx.fillStyle='#2a1f55';ctx.fillRect(0,-gp,W,gp);
-  ctx.strokeStyle='rgba(255,210,63,.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(0,-gp+.75);ctx.lineTo(W,-gp+.75);ctx.moveTo(0,-.75);ctx.lineTo(W,-.75);ctx.stroke();
-  const fs=Math.max(9,Math.min(12,gp*.72));ctx.font='700 '+fs+'px "Noto Sans KR",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  const txt='▲ 다음에 내려올 벽돌 · 화살이 닿지 않아요',tw=ctx.measureText(txt).width+14;
-  ctx.fillStyle='#2a1f55';ctx.fillRect(W/2-tw/2,gy-fs*.75,tw,fs*1.5);ctx.fillStyle='#e9dcff';ctx.fillText(txt,W/2,gy+.5);
+  /* 선 없이 음영만: 위로 갈수록 서서히 더 어둡게 */
+  const sg=ctx.createLinearGradient(0,-TOP,0,0);sg.addColorStop(0,'rgba(11,7,32,.78)');sg.addColorStop(1,'rgba(11,7,32,.42)');ctx.fillStyle=sg;ctx.fillRect(0,-TOP,W,TOP);
 }
 function princess(t,c,yy){
   const s=cell,w=CW,x=c*w,y=yy*s,bob=state==='win'?Math.sin(t*10)*s*.06:0;
@@ -583,7 +593,7 @@ function frame(now){
 function draw(t){
   ctx.clearRect(0,0,W,H);
   ctx.save();ctx.translate(0,TOP);
-  ctx.fillStyle='#120c28';ctx.fillRect(0,0,W,BH);
+  ctx.fillStyle=BOARDC;ctx.fillRect(0,0,W,BH);
   if(!S||!grid.length){ctx.restore();return}
   preview();
   ctx.save();const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;ctx.translate(sx,sy);
@@ -592,8 +602,7 @@ function draw(t){
   for(let r=0;r<S.rows;r++)for(let c=0;c<S.cols;c++){const b=grid[r][c];if(!b||b.y<=-1)continue;if(b.p)pp=[c,b.y];else if(b.f)rocks.push([c,r]);else drawB(c*CW,b.y*cell,b)}
   for(const[c,r]of rocks)rock(c*CW,r*cell);
   /* 탈출 테두리와 탈출 문: 정사각 점선 */
-  if(state!=='win'&&state!=='menu'){ctx.save();ctx.setLineDash([cell*.25,cell*.15]);ctx.strokeStyle='rgba(255,210,63,.95)';ctx.lineWidth=Math.max(3,cell*.1);ctx.lineJoin='miter';ctx.beginPath();
-    const e=ctx.lineWidth/2;ctx.moveTo(e,BH-cell*.1);ctx.lineTo(e,e);ctx.lineTo(W-e,e);ctx.lineTo(W-e,BH-cell*.1);ctx.stroke();
+  if(state!=='win'&&state!=='menu'){ctx.save();ctx.setLineDash([cell*.25,cell*.15]);ctx.strokeStyle='rgba(255,210,63,.95)';ctx.lineWidth=Math.max(3,cell*.1);ctx.lineJoin='miter';
     const d0=door();if(d0){ctx.setLineDash([cell*.12,cell*.08]);ctx.lineWidth=Math.max(2,cell*.07);ctx.strokeRect(d0.c*CW+cell*.06,d0.r*cell+cell*.06,CW-cell*.12,cell*.88)}ctx.restore()}
   if(LV())lavaRows(t);else{const lg=ctx.createLinearGradient(0,BH-cell,0,BH);lg.addColorStop(0,'rgba(255,90,31,0)');lg.addColorStop(1,'rgba(255,90,31,.45)');ctx.fillStyle=lg;ctx.fillRect(0,BH-cell,W,cell)}
   ctx.restore();
@@ -607,7 +616,6 @@ function draw(t){
   if(pp&&state!=='win')faceBadge(t,pp[0],pp[1]);
   {const ac2=aimCells();if(ac2.length){ctx.save();ctx.strokeStyle='#fff';ctx.shadowColor='#fff';ctx.shadowBlur=cell*.3;ctx.lineWidth=Math.max(2.5,cell*.09)*(0.85+0.15*Math.sin(t*10));
     for(const[r,c]of ac2)ctx.strokeRect(c*CW+cell*.07,r*cell+cell*.07,CW-cell*.14,cell*.86);ctx.restore()}}
-  ctx.strokeStyle='rgba(255,210,63,.55)';ctx.lineWidth=2;ctx.strokeRect(1,1,W-2,BH-2);
   for(const a of arrows){const k=Math.min(1,a.t/.08),x=a.x1+(a.x2-a.x1)*k,y=a.y1+(a.y2-a.y1)*k;ctx.strokeStyle='rgba(255,240,200,'+(1-a.t/.22)+')';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(a.x1,a.y1);ctx.lineTo(x,y);ctx.stroke()}
   for(const p of parts){ctx.globalAlpha=1-p.t/p.life;ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}ctx.globalAlpha=1;
   for(const f of floats){ctx.save();ctx.globalAlpha=1-f.t;ctx.font='900 '+Math.round(cell*.7)+'px Nunito,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#0b5a33';const y=f.y-f.t*cell*1.4;ctx.strokeText('화살 +1',f.x,y);ctx.fillStyle='#7dffb0';ctx.fillText('화살 +1',f.x,y);ctx.restore()}
@@ -754,6 +762,13 @@ const musLabel=()=>{$('mus').textContent=music?'🎵 배경 음악 켜짐':'🔕
 $('mus').addEventListener('click',()=>{music=!music;try{localStorage.setItem('princess-music',music?'1':'0')}catch(e){}musLabel();if(music)unlock();else stopBgm()});
 document.addEventListener('pointerdown',e=>{unlock();if(e.target.closest('.big,.gh,.sbtn,.ib'))sfx('ui')},{passive:true});
 const openSheet=o=>{$('sheet').hidden=!o};
+/* 바탕색: 기본(검정) → 코발트 블루 → 베이지 */
+const THEMES=[['','기본(검정)'],['t-cobalt','코발트 블루'],['t-beige','베이지']];let BOARDC='#120c28',PVC='#0b0720',themeI=0;
+function setTheme(i){themeI=i;document.body.classList.remove('t-cobalt','t-beige');if(THEMES[i][0])document.body.classList.add(THEMES[i][0]);
+  const cs=getComputedStyle(document.body);BOARDC=cs.getPropertyValue('--board').trim()||'#120c28';PVC=cs.getPropertyValue('--pv').trim()||'#0b0720';
+  $('themeBtn').textContent='🎨 바탕색: '+THEMES[i][1]+' (누르면 바뀜)';try{localStorage.setItem('princess-theme',i)}catch(e){}}
+try{setTheme((+localStorage.getItem('princess-theme')||0)%3)}catch(e){setTheme(0)}
+$('themeBtn').addEventListener('click',()=>setTheme((themeI+1)%3));
 $('menuBtn').addEventListener('click',()=>{fsLabel();openSheet(true)});
 $('fsBtn').addEventListener('click',()=>{if(isFull())exitFull();else goFull();openSheet(false)});
 document.addEventListener('fullscreenchange',()=>{fsLabel();setTimeout(resize,120)});document.addEventListener('webkitfullscreenchange',()=>{fsLabel();setTimeout(resize,120)});
