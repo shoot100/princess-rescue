@@ -164,7 +164,7 @@ body.t-beige .sb .tile{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 r
   <button class="ib" id="retry" aria-label="이 스테이지 새로 시작">↻</button>
 </div>
 <div class="shoot" id="shoot"></div>
-<div class="ad adimg" id="adSlot" aria-label="광고"><img src="ad-banner.gif" alt="광고"></div>
+<div class="ad adimg" id="adSlot" aria-label="광고"><img src="ad-banner_4.gif" alt="광고"></div>
 </div>
 
 <div class="sheet" id="sheet" hidden>
@@ -422,7 +422,7 @@ function outOfHearts(head){
   $('chap').onclick=()=>{unlock();R.score=R.chap;R.hearts=HEARTS;R.tries=0;saveR();newStage(cs)};
 }
 function showAd(done){
-  let n=5;card('<div class="adbig"><img src="ad-big.gif" alt="광고"><span class="adtag">광고</span></div><p class="calc" id="adc">'+n+'초 뒤에 하트를 받아요</p>');
+  let n=5;card('<div class="adbig"><img src="ad-big_4.gif" alt="광고"><span class="adtag">광고</span></div><p class="calc" id="adc">'+n+'초 뒤에 하트를 받아요</p>');
   const tm=setInterval(()=>{n--;const el=$('adc');if(!el){clearInterval(tm);return}
     if(n>0)el.textContent=n+'초 뒤에 하트를 받아요';else{clearInterval(tm);el.outerHTML='<button class="big" id="adGet">❤ 하트 1개 받기</button>';$('adGet').onclick=()=>{unlock();done()}}},1000);
 }
@@ -767,7 +767,7 @@ const THEMES=[['','기본(검정)'],['t-cobalt','코발트 블루'],['t-beige','
 function setTheme(i){themeI=i;document.body.classList.remove('t-cobalt','t-beige');if(THEMES[i][0])document.body.classList.add(THEMES[i][0]);
   const cs=getComputedStyle(document.body);BOARDC=cs.getPropertyValue('--board').trim()||'#120c28';PVC=cs.getPropertyValue('--pv').trim()||'#0b0720';
   $('themeBtn').textContent='🎨 바탕색: '+THEMES[i][1]+' (누르면 바뀜)';try{localStorage.setItem('princess-theme',i)}catch(e){}}
-try{setTheme((+localStorage.getItem('princess-theme')||0)%3)}catch(e){setTheme(0)}
+try{const v=localStorage.getItem('princess-theme');setTheme(v==null?2:(+v||0)%3)}catch(e){setTheme(2)}
 $('themeBtn').addEventListener('click',()=>setTheme((themeI+1)%3));
 $('menuBtn').addEventListener('click',()=>{fsLabel();openSheet(true)});
 $('fsBtn').addEventListener('click',()=>{if(isFull())exitFull();else goFull();openSheet(false)});
