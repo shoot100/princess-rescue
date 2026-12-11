@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "공주를 구해라! Free the Princess!",
+  "short_name": "공주를 구해라",
+  "description": "같은 색 벽돌을 이어 탑에 갇힌 공주를 구하는 70단계 퍼즐 게임",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#140d2c",
+  "theme_color": "#1a1433",
+  "categories": ["games", "puzzle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
