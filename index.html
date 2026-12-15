@@ -69,6 +69,8 @@ canvas{display:block;touch-action:manipulation}
 .dl{background:var(--gold);color:#3a2300;font:400 13px/1 Jua,sans-serif;padding:5px 8px;border-radius:999px;white-space:nowrap}
 .ov{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(16,10,36,.72);border-radius:12px;padding:10px}
 .ov[hidden]{display:none}
+.quitov{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(16,10,36,.8);padding:16px}
+
 .card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px;text-align:center;width:min(340px,100%);max-height:100%;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .card h2{font:400 27px/1.15 Jua,sans-serif;margin:0 0 6px;color:var(--gold)}
 .card p{margin:0 0 10px;color:var(--soft);font-size:15px}
@@ -290,6 +292,7 @@ body.t-beige .sb .tile{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 r
   <button class="gh" id="vibBtn">📳 진동 켜짐</button>
   <button class="gh" id="snd">🔊 효과음 켜짐</button>
   <button class="gh" id="mus">🎵 배경 음악 켜짐</button>
+  <button class="gh" id="quitBtn">🚪 게임 종료</button>
   <details>
   <summary>게임 방법과 정해 둔 규칙</summary>
   <ul>
@@ -330,7 +333,7 @@ const COLORS=[
  {n:'보라',c:'#a75de3',d:'#6e30a6'},{n:'빨강',c:'#ef3b3b',d:'#b11d1d'},{n:'연두',c:'#b8e21d',d:'#7f9f0a'},{n:'분홍',c:'#ff70b3',d:'#cc3f7d'}];
 const D=[[1,0],[-1,0],[0,1],[0,-1]],DIRV={U:[-1,0],R:[0,1],D:[1,0],L:[0,-1]},ROT={U:'R',R:'D',D:'L',L:'U'},DIRS=['U','R','D','L'];
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
-const MAXS=70,PV=3,GAPR=.24,NEXTTXT='다음에 내려올 벽돌',VER='버전 12-11';
+const MAXS=70,PV=3,GAPR=.24,NEXTTXT='다음에 내려올 벽돌',VER='버전 12-15';
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* 효과 강도: 2 기본, 1 간소화 / 진동: 지원 기기에서만 */
 let FX=RM?1:2,VIB=true;try{const f=localStorage.getItem('princess-fx');if(f!=null)FX=+f;VIB=localStorage.getItem('princess-vib')!=='0'}catch(e){}
@@ -726,14 +729,14 @@ function countUp(el,to){if(!el)return;const t0=performance.now(),D=600;const f=n
 function showMenu(){
   practice=false;
   if(R.done){card(por('excited',1)+'<h2>🎉 '+MAXS+'단계 완주!</h2><p>공주를 모두 구했어요. 완주 기록 <b style="color:var(--gold)">'+fmtClock(R.total)+'</b>'+(R.bestTotal?' · 최고 '+fmtClock(R.bestTotal):'')+'</p><button class="big" id="goEnd">🔑 엔딩 보기'+(R.pend==='end'?' (아직 안 봤어요)':'')+'</button><button class="big ghost" id="go1">1단계부터 새로</button><button class="big ghost" id="goSel">단계 고르기 (기록 도전)</button><p class="calc" style="font-size:11px;opacity:.7">'+VER+'</p>');
-    $('go1').onclick=()=>{unlock();goFull();R.done=false;newRun(1)};$('goEnd').onclick=()=>{unlock();R.pend='end';playPend(showMenu)};$('goSel').onclick=showSelect;return}
+    $('go1').onclick=()=>{unlock();goFull();R.done=false;newRun(1)};$('goEnd').onclick=()=>{unlock();R.pend='end';playPend(showMenu)};$('goSel').onclick=showSelect;addQuit();return}
   const cont=R.stage>1||R.total>0||R.t>0;
   card('<img class="logo" src="'+LOGO_SRC+'" alt="공주를 구해라!">'+por('basic')+'<p>같은 색을 이어 공주를 구하세요. 빨리 구할수록 좋은 기록이에요. 용암은 조심!</p>'
     +(cont?'<button class="big" id="goM">'+R.stage+'단계 이어하기</button><p class="calc">'+heartsHtml()+' · 전체 기록 <b>'+fmtClock(R.total+R.t)+'</b></p>':'')
     +'<button class="big'+(cont?' ghost':'')+'" id="go1">1단계부터 새로</button><button class="big ghost" id="goSel">단계 고르기</button>'
     +(R.bestTotal?'<p class="calc">70단계 완주 최고 기록 <b>'+fmtClock(R.bestTotal)+'</b></p>':'')+'<p class="calc" style="font-size:11px;opacity:.7">'+VER+'</p>');
   $('go1').onclick=()=>{unlock();goFull();newRun(1)};if(cont)$('goM').onclick=()=>{unlock();goFull();
-    resumeCurrent()};$('goSel').onclick=showSelect;
+    resumeCurrent()};$('goSel').onclick=showSelect;addQuit();
 }
 /* 진행 중인 단계로 돌아가기(이어하기·단계 고르기 공통): 판 도중에 나갔으면 실패로 쳐서 하트 1개 */
 function resumeCurrent(){practice=false;if(R.pend&&R.pend!=='end'){playPend(resumeCurrent);return}const sd=R.sst===R.stage?R.seed:null;
@@ -1226,6 +1229,17 @@ try{localStorage.removeItem('princess-theme');localStorage.removeItem('princess-
 setTheme(0);
 $('themeBtn').addEventListener('click',()=>setTheme((themeI+1)%THEMES.length));
 $('langBtn').addEventListener('click',()=>{try{localStorage.setItem('princess-lang','en')}catch(e){}location.href='en.html'});
+/* 게임 종료: 앱을 닫음. 스스로 닫히지 않는 기기에서는 전체 화면을 풀고 뒤로가기 안내 */
+function addQuit(){const c=$('card');if(!c||$('goQuit'))return;const b=document.createElement('button');b.className='big ghost';b.id='goQuit';b.innerHTML='🚪 게임 종료';b.onclick=quitApp;const v=c.querySelector('p.calc[style*="11px"]');if(v)c.insertBefore(b,v);else c.appendChild(b)}
+function quitApp(){try{openSheet(false)}catch(e){}const old=document.querySelector('.quitov');if(old)old.remove();
+  const live=R.live&&R.live===stage,q=document.createElement('div');q.className='quitov';
+  q.innerHTML='<div class="card"><h2>게임을 끝낼까요?</h2><p>'+(live?'판 도중이라 다음에 열면 <b>하트 1개</b>를 써요.':'지금까지의 기록은 그대로 남아요.')+'</p><button class="big" id="qY">종료하기</button><button class="big ghost" id="qN">계속하기</button></div>';
+  document.body.appendChild(q);
+  q.querySelector('#qN').onclick=()=>q.remove();
+  q.querySelector('#qY').onclick=()=>{try{saveR()}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{if(ac)ac.suspend()}catch(e){}
+    exitFull();try{window.close()}catch(e){}
+    setTimeout(()=>{if(!q.isConnected)return;q.querySelector('.card').innerHTML='<p>이 휴대폰에서는 앱이 스스로 닫히지 않았어요. 화면 맨 아래를 위로 쓸어 올린 뒤 <b>◁ 뒤로</b> 버튼을 누르면 종료돼요.</p><button class="big" id="qO">확인</button>';q.querySelector('#qO').onclick=()=>q.remove()},500)}}
+$('quitBtn').addEventListener('click',quitApp);
 $('menuBtn').addEventListener('click',()=>{fsLabel();openSheet(true)});
 $('fsBtn').addEventListener('click',()=>{if(isFull())exitFull();else goFull();openSheet(false)});
 document.addEventListener('fullscreenchange',()=>{fsLabel();setTimeout(resize,120)});document.addEventListener('webkitfullscreenchange',()=>{fsLabel();setTimeout(resize,120)});

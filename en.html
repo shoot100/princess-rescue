@@ -69,6 +69,8 @@ canvas{display:block;touch-action:manipulation}
 .dl{background:var(--gold);color:#3a2300;font:400 13px/1 Jua,sans-serif;padding:5px 8px;border-radius:999px;white-space:nowrap}
 .ov{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(16,10,36,.72);border-radius:12px;padding:10px}
 .ov[hidden]{display:none}
+.quitov{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(16,10,36,.8);padding:16px}
+
 .card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:16px;text-align:center;width:min(340px,100%);max-height:100%;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .card h2{font:400 27px/1.15 Jua,sans-serif;margin:0 0 6px;color:var(--gold)}
 .card p{margin:0 0 10px;color:var(--soft);font-size:15px}
@@ -290,6 +292,7 @@ body.t-beige .sb .tile{box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),inset 0 2px 0 r
   <button class="gh" id="vibBtn">📳 Vibration on</button>
   <button class="gh" id="snd">🔊 Sound on</button>
   <button class="gh" id="mus">🎵 Music on</button>
+  <button class="gh" id="quitBtn">🚪 Quit game</button>
   <details>
   <summary>How to play &amp; rules</summary>
   <ul>
@@ -332,7 +335,7 @@ const COLORS=[
  {n:'Purple',c:'#a75de3',d:'#6e30a6'},{n:'Red',c:'#ef3b3b',d:'#b11d1d'},{n:'Lime',c:'#b8e21d',d:'#7f9f0a'},{n:'Pink',c:'#ff70b3',d:'#cc3f7d'}];
 const D=[[1,0],[-1,0],[0,1],[0,-1]],DIRV={U:[-1,0],R:[0,1],D:[1,0],L:[0,-1]},ROT={U:'R',R:'D',D:'L',L:'U'},DIRS=['U','R','D','L'];
 const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
-const MAXS=70,PV=3,GAPR=.24,NEXTTXT='NEXT BRICKS',VER='Version 12-11';
+const MAXS=70,PV=3,GAPR=.24,NEXTTXT='NEXT BRICKS',VER='Version 12-15';
 const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* 효과 강도: 2 기본, 1 간소화 / 진동: 지원 기기에서만 */
 let FX=RM?1:2,VIB=true;try{const f=localStorage.getItem('princess-fx');if(f!=null)FX=+f;VIB=localStorage.getItem('princess-vib')!=='0'}catch(e){}
@@ -727,14 +730,14 @@ function countUp(el,to){if(!el)return;const t0=performance.now(),D=600;const f=n
 function showMenu(){
   practice=false;
   if(R.done){card(por('excited',1)+'<h2>🎉 All '+MAXS+' stages done!</h2><p>You rescued the princess every time. Full-run time <b style="color:var(--gold)">'+fmtClock(R.total)+'</b>'+(R.bestTotal?' · best '+fmtClock(R.bestTotal):'')+'</p><button class="big" id="goEnd">🔑 Watch the ending'+(R.pend==='end'?' (not seen yet)':'')+'</button><button class="big ghost" id="go1">New game from stage 1</button><button class="big ghost" id="goSel">Stage select (record runs)</button><p class="calc" style="font-size:11px;opacity:.7">'+VER+'</p>');
-    $('go1').onclick=()=>{unlock();goFull();R.done=false;newRun(1)};$('goEnd').onclick=()=>{unlock();R.pend='end';playPend(showMenu)};$('goSel').onclick=showSelect;return}
+    $('go1').onclick=()=>{unlock();goFull();R.done=false;newRun(1)};$('goEnd').onclick=()=>{unlock();R.pend='end';playPend(showMenu)};$('goSel').onclick=showSelect;addQuit();return}
   const cont=R.stage>1||R.total>0||R.t>0;
   card('<img class="logo" src="'+LOGO_SRC+'" alt="Free the Princess!">'+por('basic')+'<p>Link the same color to rescue the princess. The faster, the better your record. Watch out for lava!</p>'
     +(cont?'<button class="big" id="goM">Continue stage '+R.stage+'</button><p class="calc">'+heartsHtml()+' · Total time <b>'+fmtClock(R.total+R.t)+'</b></p>':'')
     +'<button class="big'+(cont?' ghost':'')+'" id="go1">New game from stage 1</button><button class="big ghost" id="goSel">Stage select</button>'
     +(R.bestTotal?'<p class="calc">Best 70-stage run <b>'+fmtClock(R.bestTotal)+'</b></p>':'')+'<p class="calc" style="font-size:11px;opacity:.7">'+VER+'</p>');
   $('go1').onclick=()=>{unlock();goFull();newRun(1)};if(cont)$('goM').onclick=()=>{unlock();goFull();
-    resumeCurrent()};$('goSel').onclick=showSelect;
+    resumeCurrent()};$('goSel').onclick=showSelect;addQuit();
 }
 /* 진행 중인 단계로 돌아가기(이어하기·단계 고르기 공통): 판 도중에 나갔으면 실패로 쳐서 하트 1개 */
 function resumeCurrent(){practice=false;if(R.pend&&R.pend!=='end'){playPend(resumeCurrent);return}const sd=R.sst===R.stage?R.seed:null;
@@ -1227,6 +1230,17 @@ try{localStorage.removeItem('princess-theme');localStorage.removeItem('princess-
 setTheme(0);
 $('themeBtn').addEventListener('click',()=>setTheme((themeI+1)%THEMES.length));
 $('langBtn').addEventListener('click',()=>{try{localStorage.setItem('princess-lang','ko')}catch(e){}location.href='index.html'});
+/* 게임 종료: 앱을 닫음. 스스로 닫히지 않는 기기에서는 전체 화면을 풀고 뒤로가기 안내 */
+function addQuit(){const c=$('card');if(!c||$('goQuit'))return;const b=document.createElement('button');b.className='big ghost';b.id='goQuit';b.innerHTML='🚪 Quit game';b.onclick=quitApp;const v=c.querySelector('p.calc[style*="11px"]');if(v)c.insertBefore(b,v);else c.appendChild(b)}
+function quitApp(){try{openSheet(false)}catch(e){}const old=document.querySelector('.quitov');if(old)old.remove();
+  const live=R.live&&R.live===stage,q=document.createElement('div');q.className='quitov';
+  q.innerHTML='<div class="card"><h2>Quit the game?</h2><p>'+(live?'You are in the middle of a stage, so <b>1 heart</b> will be used next time.':'Your progress is saved.')+'</p><button class="big" id="qY">Quit</button><button class="big ghost" id="qN">Keep playing</button></div>';
+  document.body.appendChild(q);
+  q.querySelector('#qN').onclick=()=>q.remove();
+  q.querySelector('#qY').onclick=()=>{try{saveR()}catch(e){}try{speechSynthesis.cancel()}catch(e){}try{if(ac)ac.suspend()}catch(e){}
+    exitFull();try{window.close()}catch(e){}
+    setTimeout(()=>{if(!q.isConnected)return;q.querySelector('.card').innerHTML='<p>The app could not close itself on this phone. Swipe up from the bottom edge, then tap <b>◁ Back</b> to quit.</p><button class="big" id="qO">OK</button>';q.querySelector('#qO').onclick=()=>q.remove()},500)}}
+$('quitBtn').addEventListener('click',quitApp);
 $('menuBtn').addEventListener('click',()=>{fsLabel();openSheet(true)});
 $('fsBtn').addEventListener('click',()=>{if(isFull())exitFull();else goFull();openSheet(false)});
 document.addEventListener('fullscreenchange',()=>{fsLabel();setTimeout(resize,120)});document.addEventListener('webkitfullscreenchange',()=>{fsLabel();setTimeout(resize,120)});
