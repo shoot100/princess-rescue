@@ -1,4 +1,4 @@
-const CACHE = 'princess-12-21';
+const CACHE = 'princess-12-22';
 const SCOPE = new URL(self.registration.scope);
 const CORE = ['./', './index.html', './en.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
